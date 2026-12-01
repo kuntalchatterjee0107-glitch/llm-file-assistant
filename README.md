@@ -19,6 +19,7 @@ An intelligent file system and resume-analysis assistant demonstrating **LLM fun
   - **OpenAI & OpenAI-compatible APIs** (`OPENAI_API_KEY`, optional `OPENAI_BASE_URL`)
   - **Anthropic Claude** (`ANTHROPIC_API_KEY`)
   - **Google Gemini** (`GEMINI_API_KEY` or `GOOGLE_API_KEY`)
+  - **Cohere Command** (`COHERE_API_KEY` or `CO_API_KEY`, default `command-a-03-2025`)
   - **Local Mock / Demo Mode** (`--provider mock` or automatic fallback when no API key is set) that executes real `fs_tools.py` operations in an interactive multi-step trace
 - Real-time console trace logs showing every `[Tool Call]` and `[Tool Result]`
 - Built-in `--demo` showcase mode running the three assignment example queries
@@ -82,10 +83,13 @@ llm-file-assistant/
 
    # Google Gemini
    export GEMINI_API_KEY="AIza..."
+
+   # Cohere
+   export COHERE_API_KEY="your-cohere-api-key"
    ```
    On Windows PowerShell:
    ```powershell
-   $env:OPENAI_API_KEY="sk-..."
+   $env:COHERE_API_KEY="your-cohere-api-key"
    ```
 
 ---
@@ -104,6 +108,7 @@ python llm_file_assistant.py --demo
 
 To force a specific provider:
 ```bash
+python llm_file_assistant.py --provider cohere --demo
 python llm_file_assistant.py --provider openai --demo
 python llm_file_assistant.py --provider anthropic --demo
 python llm_file_assistant.py --provider gemini --demo

@@ -9,6 +9,7 @@ fpdf2>=2.8.0
 openai>=1.50.0
 anthropic>=0.40.0
 google-genai>=1.0.0
+cohere>=5.11.0
 
 # CLI & configuration utilities
 python-dotenv>=1.0.0

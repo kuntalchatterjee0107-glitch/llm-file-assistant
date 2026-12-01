@@ -407,6 +407,126 @@ class GeminiProvider:
         raise RuntimeError("Exceeded maximum tool-calling iterations in GeminiProvider.")
 
 
+class CohereProvider:
+    """Tool-calling integration using the Cohere v2 Chat API."""
+
+    name = "cohere"
+
+    def __init__(
+        self,
+        api_key: str | None = None,
+        model: str | None = None,
+    ) -> None:
+        try:
+            import cohere
+        except ImportError as exc:
+            raise RuntimeError(
+                "cohere package is not installed. Run: pip install cohere"
+            ) from exc
+
+        key = api_key or os.getenv("COHERE_API_KEY") or os.getenv("CO_API_KEY")
+        if not key:
+            raise ValueError(
+                "COHERE_API_KEY (or CO_API_KEY) is required for the Cohere provider."
+            )
+
+        self.model = model or os.getenv("COHERE_MODEL") or "command-a-03-2025"
+        self.client = cohere.ClientV2(api_key=key)
+
+    @staticmethod
+    def _extract_text(content_items: Any) -> str:
+        if not content_items:
+            return ""
+        if isinstance(content_items, str):
+            return content_items
+        parts = [
+            item.text
+            for item in content_items
+            if getattr(item, "type", None) == "text" and getattr(item, "text", None)
+        ]
+        return "\n".join(parts).strip()
+
+    def run_turn(
+        self,
+        user_query: str,
+        history: list[dict[str, Any]],
+        system_prompt: str,
+        logger: ConsoleLogger,
+        tool_executor: Callable[[str, dict[str, Any]], Any] = execute_tool,
+    ) -> AssistantResponse:
+        messages: list[dict[str, Any]] = [{"role": "system", "content": system_prompt}]
+        messages.extend(history)
+        messages.append({"role": "user", "content": user_query})
+
+        tools = _openai_tools()
+        trace: list[ToolCallRecord] = []
+
+        for _ in range(MAX_TOOL_ITERATIONS):
+            response = self.client.chat(
+                model=self.model,
+                messages=messages,
+                tools=tools,
+            )
+            msg = response.message
+
+            if not msg.tool_calls:
+                final_text = self._extract_text(msg.content)
+                history.append({"role": "user", "content": user_query})
+                history.append({"role": "assistant", "content": final_text})
+                return AssistantResponse(
+                    text=final_text,
+                    provider=self.name,
+                    model=self.model,
+                    tool_calls=trace,
+                )
+
+            assistant_msg: dict[str, Any] = {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "id": tc.id,
+                        "type": "function",
+                        "function": {
+                            "name": tc.function.name,
+                            "arguments": tc.function.arguments or "{}",
+                        },
+                    }
+                    for tc in msg.tool_calls
+                    if tc.function is not None
+                ],
+            }
+            if getattr(msg, "tool_plan", None):
+                assistant_msg["tool_plan"] = msg.tool_plan
+            messages.append(assistant_msg)
+
+            for tc in msg.tool_calls:
+                if tc.function is None or not tc.function.name:
+                    continue
+                raw_args = tc.function.arguments or "{}"
+                if isinstance(raw_args, dict):
+                    args = raw_args
+                else:
+                    try:
+                        args = json.loads(raw_args)
+                    except json.JSONDecodeError:
+                        args = {}
+                logger.tool_call(tc.function.name, args)
+                result = tool_executor(tc.function.name, args)
+                logger.tool_result(tc.function.name, result)
+                trace.append(
+                    ToolCallRecord(name=tc.function.name, arguments=args, result=result)
+                )
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": tc.id,
+                        "content": json.dumps(result, ensure_ascii=False),
+                    }
+                )
+
+        raise RuntimeError("Exceeded maximum tool-calling iterations in CohereProvider.")
+
+
 class MockProvider:
     """Deterministic local tool-calling simulator for offline demos and testing.
 
@@ -673,6 +793,8 @@ def resolve_provider(provider_name: str = "auto", model: str | None = None) -> A
             choice = "anthropic"
         elif os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"):
             choice = "gemini"
+        elif os.getenv("COHERE_API_KEY") or os.getenv("CO_API_KEY"):
+            choice = "cohere"
         else:
             choice = "mock"
 
@@ -682,10 +804,12 @@ def resolve_provider(provider_name: str = "auto", model: str | None = None) -> A
         return AnthropicProvider(model=model)
     if choice == "gemini":
         return GeminiProvider(model=model)
+    if choice == "cohere":
+        return CohereProvider(model=model)
     if choice == "mock":
         return MockProvider(model=model)
     raise ValueError(
-        f"Unsupported provider '{choice}'. Choose from: auto, openai, anthropic, gemini, mock."
+        f"Unsupported provider '{choice}'. Choose from: auto, openai, anthropic, gemini, cohere, mock."
     )
 
 
@@ -786,7 +910,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "--provider",
-        choices=["auto", "openai", "anthropic", "gemini", "mock"],
+        choices=["auto", "openai", "anthropic", "gemini", "cohere", "mock"],
         default="auto",
         help="LLM provider to use (default: auto-detect from API key env vars, fallback to mock).",
     )

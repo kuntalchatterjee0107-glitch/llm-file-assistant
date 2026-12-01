@@ -14,6 +14,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from llm_file_assistant import (  # noqa: E402
+    CohereProvider,
     LLMFileAssistant,
     MockProvider,
     OpenAIProvider,
@@ -135,6 +136,60 @@ class TestOpenAIProviderToolLoop:
         assert "resume_john_doe.pdf" in res.text
 
 
+class TestCohereProviderToolLoop:
+    def test_cohere_tool_call_roundtrip(
+        self, workspace: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        resumes_dir, outputs_dir = workspace
+        provider = CohereProvider(api_key="test-cohere-key", model="command-a-03-2025")
+
+        calls_seen = []
+
+        def fake_chat(**kwargs):
+            calls_seen.append(kwargs)
+            if len(calls_seen) == 1:
+                tool_call = SimpleNamespace(
+                    id="cohere_call_1",
+                    function=SimpleNamespace(
+                        name="list_files",
+                        arguments=json.dumps({"directory": str(resumes_dir), "extension": ".pdf"}),
+                    ),
+                )
+                return SimpleNamespace(
+                    message=SimpleNamespace(
+                        tool_calls=[tool_call],
+                        tool_plan="List PDF files in resumes directory.",
+                        content=None,
+                    )
+                )
+            return SimpleNamespace(
+                message=SimpleNamespace(
+                    tool_calls=None,
+                    tool_plan=None,
+                    content=[
+                        SimpleNamespace(
+                            type="text",
+                            text="Found 3 PDF resumes including resume_john_doe.pdf.",
+                        )
+                    ],
+                )
+            )
+
+        monkeypatch.setattr(provider.client, "chat", fake_chat)
+        assistant = LLMFileAssistant(
+            provider=provider,
+            resumes_dir=str(resumes_dir),
+            outputs_dir=str(outputs_dir),
+            verbose=False,
+        )
+        res = assistant.ask("List PDF resumes")
+        assert len(calls_seen) == 2
+        assert len(res.tool_calls) == 1
+        assert res.tool_calls[0].name == "list_files"
+        assert res.tool_calls[0].result["count"] == 3
+        assert "resume_john_doe.pdf" in res.text
+
+
 def test_resolve_provider_defaults_to_mock_without_keys(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -144,6 +199,8 @@ def test_resolve_provider_defaults_to_mock_without_keys(
         "ANTHROPIC_API_KEY",
         "GEMINI_API_KEY",
         "GOOGLE_API_KEY",
+        "COHERE_API_KEY",
+        "CO_API_KEY",
     ):
         monkeypatch.delenv(var, raising=False)
     provider = resolve_provider("auto")
