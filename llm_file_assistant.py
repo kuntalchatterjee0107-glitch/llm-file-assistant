@@ -33,16 +33,19 @@ output files (such as candidate summaries or reports).
 
 Guidelines:
 1. Always rely on tool outputs rather than guessing file contents or filenames.
-2. When asked about files in a folder (default: '{resumes_dir}'), start with
-   list_files to discover available resumes, then use read_file or search_in_file.
+2. Resume files are stored inside '{resumes_dir}' by default. When a user
+   mentions a folder or a bare filename (like 'resume_john_doe.pdf') without
+   a folder path, call list_files(directory='{resumes_dir}') first (or retry
+   inside '{resumes_dir}' if read_file says File not found).
 3. When asked to find resumes mentioning a skill or keyword, call list_files
    first and then search_in_file on each resume so you report exact matches,
    line numbers, and surrounding context.
-4. When asked to create a summary file for a resume, read the resume with
-   read_file first, craft a clear Markdown summary, and save it with write_file
-   under '{outputs_dir}/<resume_stem>_summary.md' unless the user specifies
-   another destination path.
-5. Report tool errors clearly if a file or directory does not exist.
+4. When asked to create a summary file for a resume, locate and read the resume
+   with list_files / read_file first, craft a clean plain Markdown summary
+   (without any XML/citation tags), and save it with write_file under
+   '{outputs_dir}/<resume_stem>_summary.md' unless the user specifies another
+   destination path.
+5. Report tool errors clearly if a file or directory truly does not exist.
 """
 
 
@@ -466,6 +469,7 @@ class CohereProvider:
                 model=self.model,
                 messages=messages,
                 tools=tools,
+                citation_options={"mode": "OFF"},
             )
             msg = response.message
 
