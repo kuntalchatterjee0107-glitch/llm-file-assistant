@@ -1,0 +1,18 @@
+# Core document parsing
+pypdf>=6.0.0
+python-docx>=1.1.0
+
+# PDF generation for sample resume dataset
+fpdf2>=2.8.0
+
+# LLM providers (install/configure whichever provider you use)
+openai>=1.50.0
+anthropic>=0.40.0
+google-genai>=1.0.0
+
+# CLI & configuration utilities
+python-dotenv>=1.0.0
+rich>=13.0.0
+
+# Testing
+pytest>=8.0.0

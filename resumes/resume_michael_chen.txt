@@ -1,0 +1,23 @@
+MICHAEL CHEN
+Senior Frontend & UI/UX Engineer
+Email: michael.chen@example.com | Phone: (555) 789-0123 | Location: New York, NY
+
+PROFESSIONAL SUMMARY
+Creative Frontend Engineer with 6 years of experience building accessible,
+high-performance web interfaces and design systems with React and TypeScript.
+
+TECHNICAL SKILLS
+- Languages: TypeScript, JavaScript (ES2024), HTML5, CSS3/SASS
+- Frameworks & Tools: React, Next.js, Redux, Storybook, Playwright, Vite
+- Design & Accessibility: WCAG 2.2 AA, Figma, Responsive Design
+
+WORK EXPERIENCE
+Senior Frontend Engineer | PixelCraft Media | 2022 - Present
+- Architected a shared component library of 45+ accessible UI primitives.
+- Cut Largest Contentful Paint (LCP) by 38% via code splitting and asset optimization.
+
+Frontend Developer | MetroCommerce | 2019 - 2022
+- Implemented interactive checkout flows in React and Next.js.
+
+EDUCATION
+B.F.A. in Interactive Media, New York University (2019)

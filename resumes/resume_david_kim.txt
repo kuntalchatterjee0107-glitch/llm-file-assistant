@@ -1,0 +1,23 @@
+DAVID KIM
+QA & Test Automation Engineer
+Email: david.kim@example.com | Phone: (555) 890-1234 | Location: Boston, MA
+
+PROFESSIONAL SUMMARY
+Quality Assurance Engineer with 4+ years of Python test automation experience,
+API contract validation, load testing, and CI/CD quality gate integration.
+
+TECHNICAL SKILLS
+- Languages: Python, JavaScript, SQL
+- Testing Frameworks: Pytest, Selenium, Playwright, Locust, Postman
+- CI/CD & Tools: Jenkins, GitHub Actions, Docker, Jira
+
+WORK EXPERIENCE
+QA Automation Engineer | HealthBridge Tech | 2022 - Present
+- Built an end-to-end Python and Pytest test suite covering 320+ API endpoints.
+- Integrated automated regression checks into GitHub Actions pull request pipelines.
+
+Junior QA Analyst | HarborSoft | 2020 - 2022
+- Created SQL data validation scripts and cross-browser Selenium test suites.
+
+EDUCATION
+B.S. in Information Systems, Northeastern University (2020)
